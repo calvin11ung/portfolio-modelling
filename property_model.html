@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Investment Property Model — AU</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,400&family=Geist:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0f0c08;
+  --surface: #17130d;
+  --surface-2: #1e1811;
+  --border: #2a2318;
+  --border-strong: #3a2f20;
+  --text: #f5ede0;
+  --text-muted: #a89985;
+  --text-dim: #6b5f4d;
+  --accent: #c9a961;
+  --accent-dim: #8a7340;
+  --positive: #8fb87a;
+  --negative: #c47a6b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); }
+body {
+  color: var(--text);
+  font-family: 'Geist', -apple-system, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+.app {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  min-height: 100vh;
+}
+@media (max-width: 980px) {
+  .app { grid-template-columns: 1fr; }
+  aside.inputs { position: static !important; max-height: none !important; }
+}
+aside.inputs {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 30px 26px 40px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  max-height: 100vh;
+  position: sticky;
+  top: 0;
+}
+aside h1 {
+  font-family: 'Fraunces', serif;
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin-bottom: 4px;
+}
+aside h1 em {
+  color: var(--accent);
+  font-style: italic;
+  font-weight: 300;
+}
+aside .tagline {
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 30px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+details {
+  border-bottom: 1px solid var(--border);
+  padding: 14px 0;
+}
+details[open] summary::after { transform: rotate(180deg); }
+summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+  font-weight: 500;
+  padding: 2px 0;
+}
+summary:hover { color: var(--text); }
+summary::-webkit-details-marker { display: none; }
+summary::after {
+  content: '▾';
+  font-size: 11px;
+  transition: transform 0.2s;
+  color: var(--accent);
+}
+.field-group {
+  padding-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+label {
+  font-size: 11px;
+  color: var(--text-dim);
+  letter-spacing: 0.02em;
+}
+input, select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 7px 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  border-radius: 2px;
+  outline: none;
+  transition: border-color 0.15s;
+  width: 100%;
+}
+input:focus, select:focus { border-color: var(--accent); }
+select {
+  font-family: 'Geist', sans-serif;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23c9a961' fill='none' stroke-width='1.2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 26px;
+}
+input[type=range] {
+  -webkit-appearance: none;
+  background: transparent;
+  padding: 0;
+  border: none;
+  height: 18px;
+  cursor: pointer;
+  width: 100%;
+}
+input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--border-strong); }
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  background: var(--accent);
+  border-radius: 50%;
+  margin-top: -6px;
+  cursor: grab;
+  box-shadow: 0 0 0 3px rgba(201,169,97,0.15);
+}
+input[type=range]::-moz-range-track { height: 2px; background: var(--border-strong); }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; background: var(--accent); border-radius: 50%; border: none; }
+.slider-field { display: grid; gap: 4px; }
+.slider-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.slider-row label {
+  font-size: 11px;
+  color: var(--text);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.slider-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--accent);
+}
+.sliders-section {
+  background: linear-gradient(180deg, rgba(201,169,97,0.04), transparent);
+  border: 1px solid var(--border-strong);
+  padding: 20px 18px;
+  border-radius: 3px;
+  margin-top: 24px;
+}
+.sliders-section h3 {
+  font-family: 'Fraunces', serif;
+  font-weight: 400;
+  font-style: italic;
+  font-size: 17px;
+  color: var(--accent);
+  margin-bottom: 14px;
+  letter-spacing: -0.01em;
+}
+.slider-field + .slider-field { margin-top: 11px; }
+
+/* Main */
+main {
+  padding: 36px 44px 56px;
+  overflow-x: auto;
+  max-width: 100%;
+}
+.tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 30px;
+}
+.tab {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 13px;
+  padding: 13px 24px 13px 0;
+  margin-right: 28px;
+  cursor: pointer;
+  letter-spacing: 0.01em;
+  border-bottom: 1px solid transparent;
+  margin-bottom: -1px;
+  transition: color 0.15s;
+  position: relative;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent); }
+.tab.active::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 28px;
+  bottom: -1px;
+  height: 1px;
+  background: var(--accent);
+}
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; animation: fade 0.25s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+h2.section-title {
+  font-family: 'Fraunces', serif;
+  font-weight: 400;
+  font-size: 32px;
+  letter-spacing: -0.02em;
+  margin-bottom: 6px;
+  line-height: 1.1;
+}
+h2.section-title em { font-style: italic; color: var(--accent); font-weight: 300; }
+.section-desc {
+  color: var(--text-muted);
+  font-size: 13px;
+  margin-bottom: 28px;
+  max-width: 600px;
+}
+
+/* Summary cards */
+.summary-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  margin-bottom: 30px;
+}
+.stat {
+  background: var(--surface);
+  padding: 16px 20px;
+}
+.stat-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+}
+.stat-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 20px;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+.stat-value.pos { color: var(--positive); }
+.stat-value.neg { color: var(--negative); }
+.stat-value.accent { color: var(--accent); }
+.stat-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 3px;
+  font-family: 'Geist', sans-serif;
+  letter-spacing: 0.02em;
+}
+
+/* Chart containers */
+.chart-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 24px;
+  margin-bottom: 28px;
+  border-radius: 2px;
+}
+.chart-wrap h3 {
+  font-family: 'Fraunces', serif;
+  font-weight: 400;
+  font-size: 18px;
+  margin-bottom: 16px;
+  color: var(--text);
+  font-style: italic;
+  font-weight: 300;
+}
+.chart-canvas {
+  height: 360px;
+  position: relative;
+}
+
+/* Table */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+}
+table th {
+  text-align: right;
+  padding: 11px 12px;
+  font-weight: 500;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--border-strong);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-family: 'Geist', sans-serif;
+  white-space: nowrap;
+}
+table th:first-child { text-align: left; }
+table td {
+  padding: 8px 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  white-space: nowrap;
+}
+table td:first-child { text-align: left; color: var(--text-muted); }
+table tr:hover td { background: var(--surface-2); }
+.num-pos { color: var(--positive); }
+.num-neg { color: var(--negative); }
+.table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 6px 14px;
+  overflow-x: auto;
+}
+
+/* Waterfall list */
+.waterfall-list {
+  display: grid;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  margin-top: 12px;
+}
+.waterfall-row {
+  background: var(--surface);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 13px 20px;
+  align-items: baseline;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  gap: 16px;
+}
+.waterfall-row .label {
+  color: var(--text);
+  font-family: 'Geist', sans-serif;
+}
+.waterfall-row.sub { padding: 9px 20px; }
+.waterfall-row.sub .label { color: var(--text-muted); padding-left: 16px; font-size: 12px; }
+.waterfall-row.total {
+  background: var(--surface-2);
+  border-top: 2px solid var(--accent);
+  font-weight: 500;
+  padding: 15px 20px;
+}
+.waterfall-row.total .label {
+  color: var(--accent);
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  font-size: 15px;
+}
+.waterfall-row.total span:last-child { color: var(--accent); font-size: 15px; }
+
+/* Upfront breakdown */
+.upfront-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 18px 22px;
+  margin-bottom: 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1px 24px;
+  border-radius: 2px;
+}
+.upfront-item .ul { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); margin-bottom: 2px; }
+.upfront-item .uv { font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--text); }
+
+/* Footer note */
+.footer {
+  margin-top: 44px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 1.8;
+  max-width: 720px;
+}
+.footer strong { color: var(--text-muted); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="inputs">
+    <h1>The Yield <em>Worksheet</em></h1>
+    <div class="tagline">Australian property · investment model</div>
+
+    <details open>
+      <summary>Property</summary>
+      <div class="field-group">
+        <div class="field">
+          <label>Purchase price (AUD)</label>
+          <input type="number" id="purchasePrice" value="900000" min="0">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>State</label>
+            <select id="state">
+              <option value="NSW">NSW</option>
+              <option value="VIC">VIC</option>
+              <option value="QLD">QLD</option>
+              <option value="WA">WA</option>
+              <option value="SA">SA</option>
+              <option value="TAS">TAS</option>
+              <option value="ACT">ACT</option>
+              <option value="NT">NT</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Type</label>
+            <select id="propertyType">
+              <option value="established">Established</option>
+              <option value="new">New build</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Land value (for land tax)</label>
+            <input type="number" id="landValue" value="500000" min="0">
+          </div>
+          <div class="field">
+            <label>Year built</label>
+            <input type="number" id="yearBuilt" value="2010" min="1900" max="2030">
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Purchase costs</summary>
+      <div class="field-group">
+        <div class="field">
+          <label>Stamp duty (auto — edit to override)</label>
+          <input type="number" id="stampDuty" value="0" min="0">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Legals</label>
+            <input type="number" id="legals" value="2000" min="0">
+          </div>
+          <div class="field">
+            <label>Inspections</label>
+            <input type="number" id="inspections" value="800" min="0">
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Loan</summary>
+      <div class="field-group">
+        <div class="field-row">
+          <div class="field">
+            <label>Deposit (%)</label>
+            <input type="number" id="depositPct" value="20" step="0.5" min="0" max="100">
+          </div>
+          <div class="field">
+            <label>Rate (%, also slider)</label>
+            <input type="number" id="interestRate" value="6.2" step="0.05" min="0">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Type</label>
+            <select id="loanType">
+              <option value="PI">Principal & Interest</option>
+              <option value="IO">Interest Only</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Term (yrs)</label>
+            <input type="number" id="loanTerm" value="30" min="1" max="40">
+          </div>
+        </div>
+        <div class="field">
+          <label>IO period (yrs, if IO selected)</label>
+          <input type="number" id="ioYears" value="5" min="1" max="15">
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Rental income</summary>
+      <div class="field-group">
+        <div class="field-row">
+          <div class="field">
+            <label>Weekly rent (yr 1)</label>
+            <input type="number" id="weeklyRent" value="700" min="0">
+          </div>
+          <div class="field">
+            <label>Vacancy (wks/yr)</label>
+            <input type="number" id="vacancyWeeks" value="2" min="0" max="52">
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Holding costs (annual)</summary>
+      <div class="field-group">
+        <div class="field-row">
+          <div class="field">
+            <label>Council rates</label>
+            <input type="number" id="council" value="1800" min="0">
+          </div>
+          <div class="field">
+            <label>Strata (0 if none)</label>
+            <input type="number" id="strata" value="3500" min="0">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Insurance</label>
+            <input type="number" id="insurance" value="1500" min="0">
+          </div>
+          <div class="field">
+            <label>Maintenance</label>
+            <input type="number" id="maintenance" value="2000" min="0">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Prop mgmt (% of rent)</label>
+            <input type="number" id="pmPct" value="7" step="0.1" min="0">
+          </div>
+          <div class="field">
+            <label>Expense infl. (%)</label>
+            <input type="number" id="expenseInflation" value="3" step="0.1" min="0">
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Depreciation</summary>
+      <div class="field-group">
+        <div class="field">
+          <label>Div 43 building value</label>
+          <input type="number" id="div43Value" value="400000" min="0">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Div 40 plant (new only)</label>
+            <input type="number" id="div40Value" value="0" min="0">
+          </div>
+          <div class="field">
+            <label>Div 40 DV rate (%)</label>
+            <input type="number" id="div40Rate" value="18" step="0.5" min="0">
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Personal</summary>
+      <div class="field-group">
+        <div class="field">
+          <label>Annual salary (pre-tax)</label>
+          <input type="number" id="salary" value="150000" min="0">
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Exit assumptions</summary>
+      <div class="field-group">
+        <div class="field">
+          <label>Selling costs (% of sale)</label>
+          <input type="number" id="sellingCostsPct" value="2.5" step="0.1" min="0">
+        </div>
+        <div class="field">
+          <label>CGT discount</label>
+          <select id="cgtDiscount">
+            <option value="50">50% — current rate</option>
+            <option value="33">33% — proposed rate</option>
+          </select>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>ETF comparison</summary>
+      <div class="field-group">
+        <div class="field-row">
+          <div class="field">
+            <label>Distribution yield (%)</label>
+            <input type="number" id="etfDistYield" value="2" step="0.1" min="0">
+          </div>
+          <div class="field">
+            <label>Capital growth (%)</label>
+            <input type="number" id="etfCapitalGrowth" value="6" step="0.1" min="0">
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <div class="sliders-section">
+      <h3>What-if levers</h3>
+      <div class="slider-field">
+        <div class="slider-row"><label>Interest rate</label><span class="slider-value" id="v-interestRate">6.20%</span></div>
+        <input type="range" id="s-interestRate" min="3" max="10" step="0.05" value="6.2">
+      </div>
+      <div class="slider-field">
+        <div class="slider-row"><label>Capital growth p.a.</label><span class="slider-value" id="v-capitalGrowth">5.0%</span></div>
+        <input type="range" id="s-capitalGrowth" min="0" max="10" step="0.1" value="5">
+      </div>
+      <div class="slider-field">
+        <div class="slider-row"><label>Rent growth p.a.</label><span class="slider-value" id="v-rentGrowth">3.0%</span></div>
+        <input type="range" id="s-rentGrowth" min="0" max="8" step="0.1" value="3">
+      </div>
+      <div class="slider-field">
+        <div class="slider-row"><label>Vacancy (wks/yr)</label><span class="slider-value" id="v-vacancyWeeks">2</span></div>
+        <input type="range" id="s-vacancyWeeks" min="0" max="8" step="1" value="2">
+      </div>
+      <div class="slider-field">
+        <div class="slider-row"><label>Years held</label><span class="slider-value" id="v-years">10</span></div>
+        <input type="range" id="s-years" min="1" max="30" step="1" value="10">
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <nav class="tabs">
+      <button class="tab active" data-tab="cashflow">Cash Flow</button>
+      <button class="tab" data-tab="sale">Sale Summary</button>
+      <button class="tab" data-tab="returns">Returns</button>
+    </nav>
+
+    <!-- Cash Flow -->
+    <section class="tab-panel active" id="tab-cashflow">
+      <h2 class="section-title">Year-by-year <em>cash flow</em></h2>
+      <p class="section-desc">What the property costs or earns each year, after tax benefits from negative gearing and depreciation. Negative cash flow means you're topping up from salary.</p>
+
+      <div class="summary-row" id="cashflow-stats"></div>
+
+      <div class="upfront-panel" id="upfront-panel"></div>
+
+      <div class="chart-wrap">
+        <h3>Annual cash flow composition</h3>
+        <div class="chart-canvas"><canvas id="chart-cashflow"></canvas></div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="cashflow-table">
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th>Rent</th>
+              <th>Expenses</th>
+              <th>Interest</th>
+              <th>Principal</th>
+              <th>Deprec.</th>
+              <th>Tax benefit</th>
+              <th>Net cash</th>
+              <th>Cumulative</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Sale -->
+    <section class="tab-panel" id="tab-sale">
+      <h2 class="section-title">Sale <em>summary</em></h2>
+      <p class="section-desc">What you walk away with after selling costs, loan payout, and capital gains tax. The "Total profit" line at the bottom folds in your cumulative holding cash flow and initial cash out.</p>
+
+      <div class="summary-row" id="sale-stats"></div>
+
+      <div class="chart-wrap">
+        <h3>Where the sale price goes</h3>
+        <div class="chart-canvas"><canvas id="chart-waterfall"></canvas></div>
+      </div>
+
+      <div class="waterfall-list" id="sale-breakdown"></div>
+    </section>
+
+    <!-- Returns -->
+    <section class="tab-panel" id="tab-returns">
+      <h2 class="section-title">Returns vs <em>alternative</em></h2>
+      <p class="section-desc">IRR is your true annualised return: it folds in every dollar in and every dollar out, at the time it happened, after tax and CGT. The ETF comparison applies the same out-of-pocket top-ups to an ETF instead (distributions taxed yearly, capital gains taxed at sale with 50% discount).</p>
+
+      <div class="summary-row" id="returns-stats"></div>
+
+      <div class="chart-wrap">
+        <h3>Net walk-away over time — property vs ETF</h3>
+        <div class="chart-canvas"><canvas id="chart-equity"></canvas></div>
+      </div>
+    </section>
+
+    <div class="footer">
+      <strong>Tax & duty.</strong> Stamp duty and land tax use approximate 2024–25 state rates for standard individual investor purchases. No FHB concessions, no foreigner surcharges, no trust/company scenarios. Federal income tax uses 2024–25 brackets plus Medicare levy (single). <strong>Div 293 is ignored</strong> and <strong>negative gearing losses are assumed to fit within salary</strong>. <strong>Div 43 depreciation</strong> is only available for buildings constructed 1987 onwards, and runs for 40 years from construction completion — so an older property has fewer (or zero) years of claim left. Div 43 reduces cost base at sale (clawback); Div 40 does not. CGT discount (50% for individuals, 33⅓% for super funds) applies when held &gt;12 months — selectable in Exit assumptions. <strong>All figures nominal</strong> — not adjusted for inflation. Salary assumed constant through to sale. <strong>ETF comparison</strong> applies the same out-of-pocket top-ups to an ETF; distributions are taxed annually at marginal rate and reinvested, capital gains taxed at sale (50% discount). Positive property cash flows are not contributed to the ETF since they don't exist in the ETF scenario. Rate tables may drift — verify with current ATO / state Revenue Office before making real decisions.
+    </div>
+  </main>
+</div>
+
+<script>
+// ============ TAX (2024-25) ============
+const TAX_BRACKETS = [
+  {min: 0,      max: 18200,    rate: 0,    base: 0},
+  {min: 18200,  max: 45000,    rate: 0.16, base: 0},
+  {min: 45000,  max: 135000,   rate: 0.30, base: 4288},
+  {min: 135000, max: 190000,   rate: 0.37, base: 31288},
+  {min: 190000, max: Infinity, rate: 0.45, base: 51638}
+];
+
+function calcIncomeTax(income) {
+  if (income <= 0) return 0;
+  for (const b of TAX_BRACKETS) {
+    if (income > b.min && income <= b.max) return b.base + (income - b.min) * b.rate;
+  }
+  return 0;
+}
+function calcMedicareLevy(income) {
+  if (income <= 27222) return 0;
+  if (income <= 34027) return (income - 27222) * 0.10; // phase-in
+  return income * 0.02;
+}
+function totalTax(income) {
+  return calcIncomeTax(income) + calcMedicareLevy(income);
+}
+
+// ============ STAMP DUTY (standard investor rates, 2024-25 approx) ============
+function calcStampDuty(state, price) {
+  if (!price || price <= 0) return 0;
+  switch(state) {
+    case 'NSW':
+      if (price <= 17000)   return Math.max(20, price * 0.0125);
+      if (price <= 36000)   return 212   + (price - 17000)   * 0.015;
+      if (price <= 97000)   return 497   + (price - 36000)   * 0.0175;
+      if (price <= 364000)  return 1564  + (price - 97000)   * 0.035;
+      if (price <= 1212000) return 10909 + (price - 364000)  * 0.045;
+      if (price <= 3636000) return 49069 + (price - 1212000) * 0.055;
+      return 182389 + (price - 3636000) * 0.07;
+    case 'VIC':
+      if (price <= 25000)   return price * 0.014;
+      if (price <= 130000)  return 350   + (price - 25000)  * 0.024;
+      if (price <= 960000)  return 2870  + (price - 130000) * 0.06;
+      if (price <= 2000000) return price * 0.055;
+      return 110000 + (price - 2000000) * 0.065;
+    case 'QLD':
+      if (price <= 5000)    return 0;
+      if (price <= 75000)   return (price - 5000) * 0.015;
+      if (price <= 540000)  return 1050  + (price - 75000)  * 0.035;
+      if (price <= 1000000) return 17325 + (price - 540000) * 0.045;
+      return 38025 + (price - 1000000) * 0.0575;
+    case 'WA':
+      if (price <= 120000) return price * 0.019;
+      if (price <= 150000) return 2280  + (price - 120000) * 0.0285;
+      if (price <= 360000) return 3135  + (price - 150000) * 0.038;
+      if (price <= 725000) return 11115 + (price - 360000) * 0.0475;
+      return 28453 + (price - 725000) * 0.0515;
+    case 'SA':
+      if (price <= 12000)  return price * 0.01;
+      if (price <= 30000)  return 120   + (price - 12000)  * 0.02;
+      if (price <= 50000)  return 480   + (price - 30000)  * 0.03;
+      if (price <= 100000) return 1080  + (price - 50000)  * 0.035;
+      if (price <= 200000) return 2830  + (price - 100000) * 0.04;
+      if (price <= 250000) return 6830  + (price - 200000) * 0.0425;
+      if (price <= 300000) return 8955  + (price - 250000) * 0.0475;
+      if (price <= 500000) return 11330 + (price - 300000) * 0.05;
+      return 21330 + (price - 500000) * 0.055;
+    case 'TAS':
+      if (price <= 3000)   return 50;
+      if (price <= 25000)  return 50    + (price - 3000)   * 0.0175;
+      if (price <= 75000)  return 435   + (price - 25000)  * 0.0225;
+      if (price <= 200000) return 1560  + (price - 75000)  * 0.035;
+      if (price <= 375000) return 5935  + (price - 200000) * 0.04;
+      if (price <= 725000) return 12935 + (price - 375000) * 0.0425;
+      return 27810 + (price - 725000) * 0.045;
+    case 'ACT':
+      if (price <= 200000)  return Math.max(20, price * 0.0049);
+      if (price <= 300000)  return 980   + (price - 200000)  * 0.022;
+      if (price <= 500000)  return 3180  + (price - 300000)  * 0.034;
+      if (price <= 750000)  return 9980  + (price - 500000)  * 0.0432;
+      if (price <= 1000000) return 20780 + (price - 750000)  * 0.059;
+      if (price <= 1455000) return 35530 + (price - 1000000) * 0.064;
+      return price * 0.0454;
+    case 'NT': {
+      const v = price / 1000;
+      if (price <= 525000)  return 0.06571441 * v * v + 15 * v;
+      if (price <= 3000000) return price * 0.0495;
+      if (price <= 5000000) return price * 0.0575;
+      return price * 0.0595;
+    }
+    default: return 0;
+  }
+}
+
+// ============ LAND TAX (individual investor, 2024-25 approx) ============
+function calcLandTax(state, lv) {
+  if (!lv || lv <= 0) return 0;
+  switch(state) {
+    case 'NSW':
+      if (lv <= 1075000) return 0;
+      if (lv <= 6571000) return 100 + (lv - 1075000) * 0.016;
+      return 100 + 5496000*0.016 + (lv - 6571000) * 0.036;
+    case 'VIC':
+      if (lv < 50000)   return 0;
+      if (lv < 100000)  return 500;
+      if (lv < 300000)  return 975;
+      if (lv < 600000)  return 1350  + (lv - 300000)  * 0.003;
+      if (lv < 1000000) return 2250  + (lv - 600000)  * 0.006;
+      if (lv < 1800000) return 4650  + (lv - 1000000) * 0.009;
+      if (lv < 3000000) return 11850 + (lv - 1800000) * 0.0165;
+      return 31650 + (lv - 3000000) * 0.0265;
+    case 'QLD':
+      if (lv <= 600000)  return 0;
+      if (lv <= 1000000) return 500   + (lv - 600000)  * 0.01;
+      if (lv <= 3000000) return 4500  + (lv - 1000000) * 0.0165;
+      if (lv <= 5000000) return 37500 + (lv - 3000000) * 0.0125;
+      return 62500 + (lv - 5000000) * 0.0175;
+    case 'WA':
+      if (lv < 300000)  return 0;
+      if (lv < 420000)  return (lv - 300000) * 0.0025;
+      if (lv < 1000000) return 300   + (lv - 420000)  * 0.009;
+      if (lv < 1800000) return 5520  + (lv - 1000000) * 0.018;
+      if (lv < 5000000) return 19920 + (lv - 1800000) * 0.02;
+      return 83920 + (lv - 5000000) * 0.0267;
+    case 'SA':
+      if (lv < 732000)  return 0;
+      if (lv < 1176000) return (lv - 732000) * 0.005;
+      if (lv < 1711000) return 2220  + (lv - 1176000) * 0.01;
+      if (lv < 2738000) return 7570  + (lv - 1711000) * 0.02;
+      return 28110 + (lv - 2738000) * 0.024;
+    case 'TAS':
+      if (lv < 100000) return 0;
+      if (lv < 500000) return 50 + (lv - 100000) * 0.0045;
+      return 1850 + (lv - 500000) * 0.015;
+    case 'ACT': {
+      const fixed = 1462;
+      if (lv < 150000)  return fixed + lv * 0.0054;
+      if (lv < 275000)  return fixed + 810 + (lv - 150000) * 0.0062;
+      if (lv < 2000000) return fixed + 1585 + (lv - 275000) * 0.0114;
+      return fixed + 21250 + (lv - 2000000) * 0.0145;
+    }
+    case 'NT': return 0;
+    default: return 0;
+  }
+}
+
+// ============ LMI ============
+function estimateLMI(loanAmount, depositPct) {
+  const lvr = 100 - depositPct;
+  if (lvr <= 80) return 0;
+  let rate;
+  if (lvr <= 85)      rate = 0.010;
+  else if (lvr <= 90) rate = 0.018;
+  else if (lvr <= 95) rate = 0.030;
+  else                rate = 0.045;
+  return loanAmount * rate;
+}
+
+// ============ LOAN AMORTISATION ============
+function amortiseLoan({principal, annualRate, termYears, type, ioYears, projectionYears}) {
+  const monthlyRate = annualRate / 12;
+  const totalMonths = termYears * 12;
+  const ioMonths = (type === 'IO' ? ioYears : 0) * 12;
+  const piMonths = Math.max(1, totalMonths - ioMonths);
+
+  const monthlyPI = monthlyRate === 0
+    ? principal / piMonths
+    : principal * (monthlyRate * Math.pow(1 + monthlyRate, piMonths)) / (Math.pow(1 + monthlyRate, piMonths) - 1);
+
+  let balance = principal;
+  const years = [];
+
+  for (let y = 1; y <= projectionYears; y++) {
+    let yearInterest = 0;
+    let yearPrincipal = 0;
+    for (let m = 1; m <= 12; m++) {
+      const totalMonth = (y - 1) * 12 + m;
+      if (balance <= 0.01) break;
+      const interest = balance * monthlyRate;
+      let principalPayment = 0;
+      if (totalMonth > ioMonths) {
+        principalPayment = Math.min(Math.max(0, monthlyPI - interest), balance);
+      }
+      balance -= principalPayment;
+      yearInterest += interest;
+      yearPrincipal += principalPayment;
+    }
+    years.push({year: y, interest: yearInterest, principal: yearPrincipal, balance: Math.max(0, balance)});
+  }
+  return years;
+}
+
+// ============ IRR (Newton-Raphson) ============
+function calcIRR(cashFlows, guess = 0.08) {
+  const maxIter = 200;
+  const tol = 1e-7;
+  let rate = guess;
+
+  for (let i = 0; i < maxIter; i++) {
+    let npv = 0, dnpv = 0;
+    for (let t = 0; t < cashFlows.length; t++) {
+      const denom = Math.pow(1 + rate, t);
+      npv += cashFlows[t] / denom;
+      if (t > 0) dnpv -= t * cashFlows[t] / (denom * (1 + rate));
+    }
+    if (Math.abs(npv) < tol) return rate;
+    if (dnpv === 0) return NaN;
+    const newRate = rate - npv / dnpv;
+    if (!isFinite(newRate)) return NaN;
+    rate = Math.max(-0.99, Math.min(5, newRate));
+  }
+  return rate;
+}
+
+// ============ ETF SIMULATION ============
+// Like-for-like: ETF receives totalCashIn at year 0, plus every year's "top-up"
+// (the out-of-pocket that the property demanded in that year). Positive property
+// cash flows are NOT contributed — in the ETF world, that income doesn't exist.
+// Distributions are taxed annually at marginal rate and reinvested after tax
+// (reinvestment adds to cost base). At sale, CGT with 50% discount if held >12mo.
+function simulateETF(inp, propertyCashFlows, totalCashIn) {
+  const distYield = inp.etfDistYield / 100;
+  const capGrowth = inp.etfCapitalGrowth / 100;
+
+  let balance = totalCashIn;
+  let costBase = totalCashIn;
+  let totalContributed = totalCashIn;
+  const balanceHistory = [balance];
+  const cashFlowStream = [-totalCashIn];
+
+  for (let y = 1; y <= inp.years; y++) {
+    const topUp = Math.max(0, -propertyCashFlows[y - 1]);
+    balance += topUp;
+    costBase += topUp;
+    totalContributed += topUp;
+    cashFlowStream.push(-topUp);
+
+    // Distribution on start-of-year (post-contribution) balance
+    const distribution = balance * distYield;
+    const taxOnDist = Math.max(0, totalTax(inp.salary + distribution) - totalTax(inp.salary));
+    const afterTaxDist = distribution - taxOnDist;
+    balance += afterTaxDist;
+    costBase += afterTaxDist; // reinvested dollars are now part of cost base
+
+    // Capital growth
+    balance *= (1 + capGrowth);
+
+    balanceHistory.push(balance);
+  }
+
+  const salePrice = balance;
+  const capitalGain = salePrice - costBase;
+  const discountedGain = (inp.years > 1 && capitalGain > 0) ? capitalGain * 0.5 : Math.max(0, capitalGain);
+  const cgt = Math.max(0, totalTax(inp.salary + discountedGain) - totalTax(inp.salary));
+  const netProceeds = salePrice - cgt;
+
+  // Add net proceeds to the final period of the cash flow stream
+  cashFlowStream[cashFlowStream.length - 1] += netProceeds;
+
+  const profit = netProceeds - totalContributed;
+  const irr = calcIRR(cashFlowStream);
+
+  return {
+    balanceHistory, salePrice, capitalGain, cgt, netProceeds,
+    totalContributed, profit, irr, costBase
+  };
+}
+
+
+function calculate(inp) {
+  const stampDuty   = inp.stampDuty;
+  const deposit     = inp.purchasePrice * inp.depositPct / 100;
+  const loanAmount  = inp.purchasePrice - deposit;
+  const lmi         = estimateLMI(loanAmount, inp.depositPct);
+  const upfrontCosts = stampDuty + inp.legals + inp.inspections + lmi;
+  const totalCashIn  = deposit + upfrontCosts;
+
+  const loanYears = amortiseLoan({
+    principal: loanAmount,
+    annualRate: inp.interestRate / 100,
+    termYears: inp.loanTerm,
+    type: inp.loanType,
+    ioYears: inp.ioYears,
+    projectionYears: inp.years
+  });
+
+  let cumulativeDiv43 = 0;
+  let div40Remaining = inp.propertyType === 'new' ? inp.div40Value : 0;
+
+  // Div 43: residential buildings qualify from 18 July 1985 (we use 1987 as simple cutoff for the 2.5%/40yr regime).
+  // The 40-year clock starts at construction completion, so remaining years = 40 − age of building now.
+  const CURRENT_YEAR = new Date().getFullYear();
+  const buildingAge = Math.max(0, CURRENT_YEAR - inp.yearBuilt);
+  const div43RemainingYears = inp.yearBuilt >= 1987 ? Math.max(0, 40 - buildingAge) : 0;
+
+  const yearData = [];
+  let cumulativeCashFlow = 0;
+
+  for (let y = 1; y <= inp.years; y++) {
+    const rentAnnual     = inp.weeklyRent * (52 - inp.vacancyWeeks) * Math.pow(1 + inp.rentGrowth/100, y - 1);
+    const propertyValue  = inp.purchasePrice * Math.pow(1 + inp.capitalGrowth/100, y);
+    const currentLandVal = inp.landValue    * Math.pow(1 + inp.capitalGrowth/100, y - 1);
+
+    const expenseFactor = Math.pow(1 + inp.expenseInflation/100, y - 1);
+    const pm = rentAnnual * inp.pmPct / 100;
+    const otherExpenses = (inp.council + inp.strata + inp.insurance + inp.maintenance) * expenseFactor;
+    const landTax = calcLandTax(inp.state, currentLandVal);
+    const totalExpenses = pm + otherExpenses + landTax;
+
+    const interest    = loanYears[y - 1].interest;
+    const principal   = loanYears[y - 1].principal;
+    const loanBalance = loanYears[y - 1].balance;
+
+    const div43Annual = (y <= div43RemainingYears) ? inp.div43Value * 0.025 : 0;
+    const div40Annual = div40Remaining * inp.div40Rate / 100;
+    div40Remaining -= div40Annual;
+    cumulativeDiv43 += div43Annual;
+
+    const propertyTaxable = rentAnnual - totalExpenses - interest - div43Annual - div40Annual;
+    const taxWithout = totalTax(inp.salary);
+    const taxWith    = totalTax(inp.salary + propertyTaxable);
+    const taxBenefit = taxWithout - taxWith;
+
+    const cashFlow = rentAnnual - totalExpenses - interest - principal + taxBenefit;
+    cumulativeCashFlow += cashFlow;
+
+    yearData.push({
+      year: y, propertyValue, rent: rentAnnual, expenses: totalExpenses,
+      interest, principal, landTax,
+      div43: div43Annual, div40: div40Annual, deprec: div43Annual + div40Annual,
+      propertyTaxable, taxBenefit, cashFlow, cumulativeCashFlow,
+      loanBalance, equity: propertyValue - loanBalance
+    });
+  }
+
+  // Sale
+  const last = yearData[yearData.length - 1];
+  const saleValue     = last.propertyValue;
+  const sellingCosts  = saleValue * inp.sellingCostsPct / 100;
+  const loanPayout    = last.loanBalance;
+  const grossProceeds = saleValue - sellingCosts - loanPayout;
+
+  const costBase     = inp.purchasePrice + upfrontCosts - cumulativeDiv43;
+  const capitalGain  = saleValue - sellingCosts - costBase;
+  const discountedGain = (inp.years > 1 && capitalGain > 0) ? capitalGain * (1 - inp.cgtDiscount) : Math.max(0, capitalGain);
+  const taxWithoutGain = totalTax(inp.salary);
+  const taxWithGain    = totalTax(inp.salary + discountedGain);
+  const cgt = Math.max(0, taxWithGain - taxWithoutGain);
+
+  const netSaleProceeds = grossProceeds - cgt;
+
+  // IRR
+  const cfForIRR = [-totalCashIn];
+  for (let y = 0; y < inp.years; y++) {
+    const cf = yearData[y].cashFlow + (y === inp.years - 1 ? netSaleProceeds : 0);
+    cfForIRR.push(cf);
+  }
+  const irr = calcIRR(cfForIRR);
+
+  const totalProfit = cfForIRR.reduce((a, b) => a + b, 0);
+  const roe = totalCashIn > 0 ? totalProfit / totalCashIn : 0;
+
+  // ETF comparison (same top-ups, different vehicle)
+  const propertyCashFlows = yearData.map(d => d.cashFlow);
+  const etf = simulateETF(inp, propertyCashFlows, totalCashIn);
+
+  return {
+    upfront: {stampDuty, deposit, lmi, legals: inp.legals, inspections: inp.inspections, upfrontCosts, totalCashIn, loanAmount},
+    yearData,
+    sale: {saleValue, sellingCosts, loanPayout, grossProceeds, costBase, capitalGain, discountedGain, cgt, netSaleProceeds, cumulativeDiv43},
+    returns: {irr, totalProfit, cumulativeCashFlow, roe},
+    etf
+  };
+}
+
+// ============ FORMATTING ============
+function fmt(n, opts = {}) {
+  const {sign = false} = opts;
+  if (!isFinite(n)) return '—';
+  const rounded = Math.round(n);
+  const abs = Math.abs(rounded).toLocaleString('en-AU');
+  if (rounded < 0) return '−' + abs;
+  return (sign && rounded > 0 ? '+' : '') + abs;
+}
+function fmtShort(n, sign = false) {
+  if (!isFinite(n)) return '—';
+  const abs = Math.abs(n);
+  const pre = sign && n > 0 ? '+' : (n < 0 ? '−' : '');
+  if (abs >= 1e6) return pre + (abs / 1e6).toFixed(2) + 'M';
+  if (abs >= 1e3) return pre + (abs / 1e3).toFixed(0) + 'k';
+  return pre + Math.round(abs);
+}
+function fmtPct(n, dec = 1) {
+  if (!isFinite(n)) return '—';
+  return (n * 100).toFixed(dec) + '%';
+}
+function $(n) { return '$' + fmt(n); }
+function $s(n) { return '$' + fmtShort(n); }
+
+// ============ INPUTS ============
+function gatherInputs() {
+  const get = id => document.getElementById(id);
+  const num = id => parseFloat(get(id).value) || 0;
+  const str = id => get(id).value;
+  return {
+    purchasePrice: num('purchasePrice'),
+    state: str('state'),
+    propertyType: str('propertyType'),
+    landValue: num('landValue'),
+    yearBuilt: num('yearBuilt') || 2010,
+    stampDuty: num('stampDuty'),
+    legals: num('legals'),
+    inspections: num('inspections'),
+    depositPct: num('depositPct'),
+    interestRate: parseFloat(get('s-interestRate').value),
+    loanType: str('loanType'),
+    loanTerm: num('loanTerm'),
+    ioYears: num('ioYears'),
+    weeklyRent: num('weeklyRent'),
+    vacancyWeeks: parseFloat(get('s-vacancyWeeks').value),
+    council: num('council'),
+    strata: num('strata'),
+    insurance: num('insurance'),
+    maintenance: num('maintenance'),
+    pmPct: num('pmPct'),
+    expenseInflation: num('expenseInflation'),
+    div43Value: num('div43Value'),
+    div40Value: num('div40Value'),
+    div40Rate: num('div40Rate'),
+    salary: num('salary'),
+    sellingCostsPct: num('sellingCostsPct'),
+    cgtDiscount: parseFloat(document.getElementById('cgtDiscount').value) / 100,  // e.g. 0.50 or 0.33
+    etfDistYield: num('etfDistYield'),
+    etfCapitalGrowth: num('etfCapitalGrowth'),
+    capitalGrowth: parseFloat(get('s-capitalGrowth').value),
+    rentGrowth: parseFloat(get('s-rentGrowth').value),
+    years: parseInt(get('s-years').value, 10)
+  };
+}
+
+// ============ RENDER ============
+let charts = {};
+
+const chartColors = {
+  accent: '#c9a961',
+  pos: '#8fb87a',
+  neg: '#c47a6b',
+  text: '#f5ede0',
+  muted: '#a89985',
+  grid: '#2a2318'
+};
+
+function baseScaleX() {
+  return { ticks: {color: chartColors.muted, font: {family: 'JetBrains Mono', size: 10}}, grid: {color: chartColors.grid, drawBorder: false} };
+}
+function baseScaleY(prefix = '$') {
+  return { ticks: {color: chartColors.muted, font: {family: 'JetBrains Mono', size: 10}, callback: v => prefix + fmtShort(v)}, grid: {color: chartColors.grid, drawBorder: false} };
+}
+function baseTooltip(valueFmt) {
+  return {
+    backgroundColor: '#17130d',
+    borderColor: '#3a2f20',
+    borderWidth: 1,
+    titleColor: chartColors.text,
+    bodyColor: chartColors.text,
+    titleFont: {family: 'Geist', weight: '500'},
+    bodyFont: {family: 'JetBrains Mono', size: 12},
+    padding: 12,
+    callbacks: valueFmt ? {label: ctx => ctx.dataset.label + ': ' + valueFmt(ctx.parsed.y != null ? ctx.parsed.y : ctx.parsed)} : {}
+  };
+}
+
+function renderCashFlow(result, inp) {
+  const avg = result.returns.cumulativeCashFlow / inp.years;
+  const worst = Math.min(...result.yearData.map(d => d.cashFlow));
+  const firstPos = result.yearData.findIndex(d => d.cashFlow >= 0) + 1;
+
+  document.getElementById('cashflow-stats').innerHTML = `
+    <div class="stat">
+      <div class="stat-label">Avg annual cash flow</div>
+      <div class="stat-value ${avg >= 0 ? 'pos' : 'neg'}">${$(avg)}</div>
+      <div class="stat-sub">${avg >= 0 ? 'positive' : 'topped up from salary'}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Worst year</div>
+      <div class="stat-value ${worst >= 0 ? 'pos' : 'neg'}">${$(worst)}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Cash-flow positive from</div>
+      <div class="stat-value accent">${firstPos > 0 ? 'Year ' + firstPos : 'Not in projection'}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Cumulative (${inp.years}yr)</div>
+      <div class="stat-value ${result.returns.cumulativeCashFlow >= 0 ? 'pos' : 'neg'}">${$(result.returns.cumulativeCashFlow)}</div>
+    </div>
+  `;
+
+  document.getElementById('upfront-panel').innerHTML = `
+    <div class="upfront-item"><div class="ul">Deposit</div><div class="uv">${$(result.upfront.deposit)}</div></div>
+    <div class="upfront-item"><div class="ul">Stamp duty</div><div class="uv">${$(result.upfront.stampDuty)}</div></div>
+    <div class="upfront-item"><div class="ul">Legals + inspections</div><div class="uv">${$(result.upfront.legals + result.upfront.inspections)}</div></div>
+    <div class="upfront-item"><div class="ul">LMI</div><div class="uv">${$(result.upfront.lmi)}</div></div>
+    <div class="upfront-item"><div class="ul">Total cash required</div><div class="uv" style="color:var(--accent)">${$(result.upfront.totalCashIn)}</div></div>
+    <div class="upfront-item"><div class="ul">Loan amount</div><div class="uv">${$(result.upfront.loanAmount)}</div></div>
+  `;
+
+  const tbody = document.querySelector('#cashflow-table tbody');
+  tbody.innerHTML = result.yearData.map(d => `
+    <tr>
+      <td>${d.year}</td>
+      <td>${fmt(d.rent)}</td>
+      <td>${fmt(d.expenses)}</td>
+      <td>${fmt(d.interest)}</td>
+      <td>${fmt(d.principal)}</td>
+      <td>${fmt(d.deprec)}</td>
+      <td class="${d.taxBenefit >= 0 ? 'num-pos' : 'num-neg'}">${fmt(d.taxBenefit, {sign: true})}</td>
+      <td class="${d.cashFlow >= 0 ? 'num-pos' : 'num-neg'}">${fmt(d.cashFlow, {sign: true})}</td>
+      <td class="${d.cumulativeCashFlow >= 0 ? 'num-pos' : 'num-neg'}">${fmt(d.cumulativeCashFlow, {sign: true})}</td>
+    </tr>
+  `).join('');
+
+  const ctx = document.getElementById('chart-cashflow');
+  if (charts.cashflow) charts.cashflow.destroy();
+  charts.cashflow = new Chart(ctx, {
+    data: {
+      labels: result.yearData.map(d => 'Y' + d.year),
+      datasets: [
+        {type: 'bar', label: 'Rent',        data: result.yearData.map(d => d.rent),                       backgroundColor: '#8fb87a', stack: 'in'},
+        {type: 'bar', label: 'Tax benefit', data: result.yearData.map(d => Math.max(0, d.taxBenefit)),   backgroundColor: '#c9a961', stack: 'in'},
+        {type: 'bar', label: 'Expenses',    data: result.yearData.map(d => -d.expenses),                  backgroundColor: '#6b4a40', stack: 'out'},
+        {type: 'bar', label: 'Interest',    data: result.yearData.map(d => -d.interest),                  backgroundColor: '#97594c', stack: 'out'},
+        {type: 'bar', label: 'Principal',   data: result.yearData.map(d => -d.principal),                 backgroundColor: '#c47a6b', stack: 'out'},
+        {type: 'line', label: 'Net cash',   data: result.yearData.map(d => d.cashFlow),                   borderColor: '#f5ede0', backgroundColor: '#f5ede0', borderWidth: 2, pointRadius: 3, tension: 0.25, fill: false}
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: {labels: {color: chartColors.muted, font: {family: 'Geist', size: 11}, padding: 14, usePointStyle: true, pointStyle: 'rect'}, position: 'bottom'},
+        tooltip: baseTooltip(v => '$' + fmt(v, {sign: true}))
+      },
+      scales: {x: {...baseScaleX(), stacked: true}, y: {...baseScaleY(), stacked: true}}
+    }
+  });
+}
+
+function renderSale(result, inp) {
+  document.getElementById('sale-stats').innerHTML = `
+    <div class="stat">
+      <div class="stat-label">Projected sale price</div>
+      <div class="stat-value">${$s(result.sale.saleValue)}</div>
+      <div class="stat-sub">Y${inp.years} @ ${inp.capitalGrowth.toFixed(1)}% p.a.</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Capital gain (ATO)</div>
+      <div class="stat-value ${result.sale.capitalGain >= 0 ? 'pos' : 'neg'}">${$s(result.sale.capitalGain)}</div>
+      <div class="stat-sub">after Div 43 clawback</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">CGT payable</div>
+      <div class="stat-value neg">${$s(result.sale.cgt)}</div>
+      <div class="stat-sub">${inp.years > 1 && inp.cgtDiscount > 0 ? (inp.cgtDiscount * 100).toFixed(0) + '% discount applied' : inp.years <= 1 ? 'no discount (≤12mo)' : 'no discount'}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Net cash from sale</div>
+      <div class="stat-value accent">${$s(result.sale.netSaleProceeds)}</div>
+    </div>
+  `;
+
+  const cumCF = result.returns.cumulativeCashFlow;
+  document.getElementById('sale-breakdown').innerHTML = `
+    <div class="waterfall-row"><span class="label">Sale price</span><span>${$(result.sale.saleValue)}</span></div>
+    <div class="waterfall-row sub"><span class="label">– Selling costs (${inp.sellingCostsPct}%)</span><span>−${$(result.sale.sellingCosts)}</span></div>
+    <div class="waterfall-row sub"><span class="label">– Loan payout</span><span>−${$(result.sale.loanPayout)}</span></div>
+    <div class="waterfall-row"><span class="label">Gross proceeds</span><span>${$(result.sale.grossProceeds)}</span></div>
+    <div class="waterfall-row sub"><span class="label">Cost base (incl. Div 43 clawback of ${$(result.sale.cumulativeDiv43)})</span><span>${$(result.sale.costBase)}</span></div>
+    <div class="waterfall-row sub"><span class="label">Capital gain</span><span>${$(result.sale.capitalGain)}</span></div>
+    <div class="waterfall-row sub"><span class="label">Gain after ${inp.years > 1 && inp.cgtDiscount > 0 ? (inp.cgtDiscount * 100).toFixed(0) + '%' : '0%'} CGT discount</span><span>${$(result.sale.discountedGain)}</span></div>
+    <div class="waterfall-row sub"><span class="label">– CGT (marginal, accurate method)</span><span>−${$(result.sale.cgt)}</span></div>
+    <div class="waterfall-row total"><span class="label">Net sale proceeds</span><span>${$(result.sale.netSaleProceeds)}</span></div>
+    <div class="waterfall-row sub"><span class="label">– Initial cash invested (deposit + upfront)</span><span>−${$(result.upfront.totalCashIn)}</span></div>
+    <div class="waterfall-row sub"><span class="label">${cumCF >= 0 ? '+' : '–'} Cumulative holding cash flow</span><span>${cumCF >= 0 ? '+' : '−'}${$(Math.abs(cumCF))}</span></div>
+    <div class="waterfall-row total"><span class="label">Total profit on the deal</span><span>${result.returns.totalProfit >= 0 ? '+' : '−'}${$(Math.abs(result.returns.totalProfit))}</span></div>
+  `;
+
+  // Waterfall chart
+  const steps = [
+    {name: 'Sale price',    val: result.sale.saleValue,       type: 'start'},
+    {name: 'Selling costs', val: -result.sale.sellingCosts,   type: 'neg'},
+    {name: 'Loan payout',   val: -result.sale.loanPayout,     type: 'neg'},
+    {name: 'CGT',           val: -result.sale.cgt,            type: 'neg'},
+    {name: 'Net proceeds',  val: result.sale.netSaleProceeds, type: 'total'}
+  ];
+  let running = 0;
+  const barData = steps.map(s => {
+    if (s.type === 'start')      { running = s.val; return [0, s.val]; }
+    else if (s.type === 'total') { return [0, s.val]; }
+    else { const start = running; running += s.val; return [Math.min(start, running), Math.max(start, running)]; }
+  });
+  const colors = steps.map(s => s.type === 'start' ? chartColors.accent : s.type === 'total' ? chartColors.pos : '#97594c');
+
+  const ctx = document.getElementById('chart-waterfall');
+  if (charts.waterfall) charts.waterfall.destroy();
+  charts.waterfall = new Chart(ctx, {
+    type: 'bar',
+    data: {labels: steps.map(s => s.name), datasets: [{data: barData, backgroundColor: colors, borderRadius: 2, borderSkipped: false}]},
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {legend: {display: false}, tooltip: {...baseTooltip(), callbacks: {label: ctx => $(steps[ctx.dataIndex].val)}}},
+      scales: {x: baseScaleX(), y: baseScaleY()}
+    }
+  });
+}
+
+function renderReturns(result, inp) {
+  const e = result.etf;
+  const delta = result.returns.totalProfit - e.profit;
+
+  document.getElementById('returns-stats').innerHTML = `
+    <div class="stat">
+      <div class="stat-label">Property IRR (after tax)</div>
+      <div class="stat-value accent">${fmtPct(result.returns.irr)}</div>
+      <div class="stat-sub">annualised, post-CGT</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">ETF IRR (after tax)</div>
+      <div class="stat-value">${fmtPct(e.irr)}</div>
+      <div class="stat-sub">${inp.etfDistYield.toFixed(1)}% yield + ${inp.etfCapitalGrowth.toFixed(1)}% growth</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Property total profit</div>
+      <div class="stat-value ${result.returns.totalProfit >= 0 ? 'pos' : 'neg'}">${$s(result.returns.totalProfit)}</div>
+      <div class="stat-sub">${inp.years}yr hold, net of everything</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">ETF total profit</div>
+      <div class="stat-value ${e.profit >= 0 ? 'pos' : 'neg'}">${$s(e.profit)}</div>
+      <div class="stat-sub">${delta >= 0 ? 'property wins by ' : 'ETF wins by '}${$s(Math.abs(delta))}</div>
+    </div>
+  `;
+
+  // Build ETF balance aligned to ['Y0', 'Y1', ..., 'YN']
+  const etfLine = e.balanceHistory.slice();
+  // Mark final point as after-CGT net proceeds for honest visual
+  etfLine[etfLine.length - 1] = e.netProceeds;
+
+  const cumCashInvested = [result.upfront.totalCashIn];
+  let runningCash = result.upfront.totalCashIn;
+  result.yearData.forEach(d => {
+    if (d.cashFlow < 0) runningCash += -d.cashFlow;
+    cumCashInvested.push(runningCash);
+  });
+
+  const equityStart = inp.purchasePrice - result.upfront.loanAmount;
+  // Show final property equity as after-CGT net walk-away (sale proceeds - loan payout - CGT, essentially)
+  const propertyEquity = [equityStart, ...result.yearData.map(d => d.equity)];
+  propertyEquity[propertyEquity.length - 1] = result.sale.netSaleProceeds;
+
+  const ctx = document.getElementById('chart-equity');
+  if (charts.equity) charts.equity.destroy();
+  charts.equity = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ['Y0', ...result.yearData.map(d => 'Y' + d.year)],
+      datasets: [
+        {
+          label: 'Property net walk-away',
+          data: propertyEquity,
+          borderColor: chartColors.accent,
+          backgroundColor: 'rgba(201,169,97,0.12)',
+          fill: true, tension: 0.25, borderWidth: 2, pointRadius: 2.5, pointBackgroundColor: chartColors.accent
+        },
+        {
+          label: 'ETF net walk-away',
+          data: etfLine,
+          borderColor: chartColors.pos,
+          backgroundColor: 'transparent',
+          fill: false, tension: 0.25, borderWidth: 2, pointRadius: 2.5, pointBackgroundColor: chartColors.pos
+        },
+        {
+          label: 'Cumulative cash invested',
+          data: cumCashInvested,
+          borderColor: chartColors.neg,
+          borderDash: [5, 4],
+          backgroundColor: 'transparent',
+          fill: false, tension: 0.1, borderWidth: 2, pointRadius: 2, pointBackgroundColor: chartColors.neg
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: {labels: {color: chartColors.muted, font: {family: 'Geist', size: 11}, padding: 14, usePointStyle: true}, position: 'bottom'},
+        tooltip: baseTooltip(v => '$' + fmt(v))
+      },
+      scales: {x: baseScaleX(), y: baseScaleY()}
+    }
+  });
+}
+
+// ============ AUTO STAMP DUTY ============
+function refreshAutoStampDuty() {
+  const state = document.getElementById('state').value;
+  const price = parseFloat(document.getElementById('purchasePrice').value) || 0;
+  const auto = calcStampDuty(state, price);
+  document.getElementById('stampDuty').value = Math.round(auto);
+}
+
+// ============ UPDATE ============
+function updateAll() {
+  const inp = gatherInputs();
+  document.getElementById('v-interestRate').textContent = inp.interestRate.toFixed(2) + '%';
+  document.getElementById('v-capitalGrowth').textContent = inp.capitalGrowth.toFixed(1) + '%';
+  document.getElementById('v-rentGrowth').textContent = inp.rentGrowth.toFixed(1) + '%';
+  document.getElementById('v-vacancyWeeks').textContent = inp.vacancyWeeks;
+  document.getElementById('v-years').textContent = inp.years;
+
+  const result = calculate(inp);
+  renderCashFlow(result, inp);
+  renderSale(result, inp);
+  renderReturns(result, inp);
+}
+
+// ============ WIRING ============
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// Auto stamp duty when state or price changes
+document.getElementById('state').addEventListener('change', () => { refreshAutoStampDuty(); updateAll(); });
+document.getElementById('purchasePrice').addEventListener('input', () => { refreshAutoStampDuty(); updateAll(); });
+
+// All other inputs trigger recalc
+document.querySelectorAll('input, select').forEach(el => {
+  if (el.id === 'state' || el.id === 'purchasePrice') return;
+  el.addEventListener('input', updateAll);
+  el.addEventListener('change', updateAll);
+});
+
+// Init
+refreshAutoStampDuty();
+updateAll();
+</script>
+</body>
+</html>

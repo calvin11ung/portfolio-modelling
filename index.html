@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Yield Worksheet — AU Property Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,400&family=Geist:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <h1>The Yield <em>Worksheet</em></h1>
+    <div class="tagline">Australian property · portfolio model</div>
+
+    <!-- Profile settings -->
+    <details open>
+      <summary>Profile & assumptions</summary>
+      <div class="field-group profile-field-group">
+        <div class="profile-subsection">
+          <div class="subsection-title">Income</div>
+          <div class="field">
+            <label>Annual salary (pre-tax)</label>
+            <input type="number" id="salary" value="150000" min="0">
+          </div>
+          <div class="field">
+            <label>Salary growth (% p.a.)</label>
+            <input type="number" id="salaryGrowth" value="3" step="0.1" min="-10" max="15">
+          </div>
+        </div>
+        <div class="profile-subsection">
+          <div class="subsection-title">Living costs</div>
+          <div class="field">
+            <label>Annual living expenses</label>
+            <input type="number" id="livingExpenses" value="60000" min="0">
+          </div>
+          <div class="field">
+            <label>Expense inflation (% p.a.)</label>
+            <input type="number" id="livingExpenseInflation" value="3" step="0.1" min="0" max="15">
+          </div>
+        </div>
+        <div class="profile-subsection">
+          <div class="subsection-title">Investment assumptions</div>
+          <div class="field">
+            <label>CGT discount</label>
+            <select id="cgtDiscount">
+              <option value="50">50% — current rate</option>
+              <option value="33">33% — proposed rate</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>ETF dist. yield (%)</label>
+              <input type="number" id="etfDistYield" value="2" step="0.1" min="0">
+            </div>
+            <div class="field">
+              <label>ETF capital growth (%)</label>
+              <input type="number" id="etfCapitalGrowth" value="6" step="0.1" min="0">
+            </div>
+          </div>
+          <div class="field">
+            <label>ETF drawdown rate (%/yr)</label>
+            <input type="number" id="etfDrawdownPct" value="3.5" step="0.1" min="0" max="10">
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- Property list -->
+    <div class="property-list-header">
+      <span class="section-label">Properties</span>
+      <button id="btn-add-property" class="btn-add">+ Add</button>
+    </div>
+    <div id="property-list"></div>
+
+    <!-- Selected property form -->
+    <div id="property-form-container" data-mode="buying">
+      <div class="property-panel-header">
+        <div class="property-panel-copy">
+          <div class="section-label" id="property-panel-kicker">Viewing property</div>
+          <h3 id="property-panel-title">Property details</h3>
+          <p id="property-panel-subtitle">Existing properties are read-only until you click Edit.</p>
+        </div>
+        <div class="property-panel-actions">
+          <button id="btn-edit-property" class="btn-secondary">Edit</button>
+          <button id="btn-save-property" class="btn-primary" hidden>Save</button>
+          <button id="btn-cancel-property" class="btn-secondary" hidden>Cancel</button>
+        </div>
+      </div>
+      <div id="property-draft-note" class="property-draft-note" hidden></div>
+
+      <div class="mode-toggle-wrap">
+        <button class="mode-btn active" data-mode="buying">Buying now</button>
+        <button class="mode-btn" data-mode="owning">Already own</button>
+      </div>
+
+      <div class="field property-name-field">
+        <label>Property name</label>
+        <input type="text" id="propertyName" placeholder="e.g. Chapel St unit">
+      </div>
+
+      <!-- BUYING-ONLY sections -->
+      <div class="mode-section" data-show-for="buying">
+        <details open>
+          <summary>Property</summary>
+          <div class="field-group">
+            <div class="field">
+              <label>Purchase price (AUD)</label>
+              <input type="number" id="purchasePrice" value="900000" min="0">
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>State</label>
+                <select id="state">
+                  <option value="NSW">NSW</option>
+                  <option value="VIC">VIC</option>
+                  <option value="QLD">QLD</option>
+                  <option value="WA">WA</option>
+                  <option value="SA">SA</option>
+                  <option value="TAS">TAS</option>
+                  <option value="ACT">ACT</option>
+                  <option value="NT">NT</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Type</label>
+                <select id="propertyType">
+                  <option value="established">Established</option>
+                  <option value="new">New build</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Land value (for land tax)</label>
+                <input type="number" id="landValue" value="500000" min="0">
+              </div>
+              <div class="field">
+                <label>Year built</label>
+                <input type="number" id="yearBuilt" value="2010" min="1900" max="2030">
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details>
+          <summary>Purchase costs</summary>
+          <div class="field-group">
+            <div class="field">
+              <label>Stamp duty (auto — edit to override)</label>
+              <input type="number" id="stampDuty" value="0" min="0">
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Legals</label>
+                <input type="number" id="legals" value="2000" min="0">
+              </div>
+              <div class="field">
+                <label>Inspections</label>
+                <input type="number" id="inspections" value="800" min="0">
+              </div>
+            </div>
+            <div class="field">
+              <label>Buyer's agent fees</label>
+              <input type="number" id="buyersAgentFees" value="22000" min="0">
+            </div>
+          </div>
+        </details>
+
+        <details>
+          <summary>Loan</summary>
+          <div class="field-group">
+            <div class="field-row">
+              <div class="field">
+                <label>Deposit (%)</label>
+                <input type="number" id="depositPct" value="20" step="0.5" min="0" max="100">
+              </div>
+              <div class="field">
+                <label>Term (yrs)</label>
+                <input type="number" id="loanTerm" value="30" min="1" max="40">
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- OWNING-ONLY section -->
+      <div class="mode-section" data-show-for="owning">
+        <details open>
+          <summary>Property (already own)</summary>
+          <div class="field-group">
+            <div class="field">
+              <label>Original purchase price (CGT cost base)</label>
+              <input type="number" id="purchasePriceOwn" value="700000" min="0">
+            </div>
+            <div class="field">
+              <label>Date bought</label>
+              <input type="month" id="dateBought" value="2020-01">
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>State</label>
+                <select id="stateOwn">
+                  <option value="NSW">NSW</option>
+                  <option value="VIC">VIC</option>
+                  <option value="QLD">QLD</option>
+                  <option value="WA">WA</option>
+                  <option value="SA">SA</option>
+                  <option value="TAS">TAS</option>
+                  <option value="ACT">ACT</option>
+                  <option value="NT">NT</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Type</label>
+                <select id="propertyTypeOwn">
+                  <option value="established">Established</option>
+                  <option value="new">New build</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Land value (for land tax)</label>
+                <input type="number" id="landValueOwn" value="400000" min="0">
+              </div>
+              <div class="field">
+                <label>Year built</label>
+                <input type="number" id="yearBuiltOwn" value="2005" min="1900" max="2030">
+              </div>
+            </div>
+            <div class="field">
+              <label>Current market value</label>
+              <input type="number" id="currentValue" value="950000" min="0">
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Current loan balance</label>
+                <input type="number" id="currentLoanBalance" value="500000" min="0">
+              </div>
+              <div class="field">
+                <label>Remaining term (yrs)</label>
+                <input type="number" id="remainingLoanTerm" value="25" min="1" max="40">
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- SHARED sections -->
+      <details>
+        <summary>Loan rate</summary>
+        <div class="field-group">
+          <div class="field-row">
+            <div class="field">
+              <label>Interest rate (%, also slider)</label>
+              <input type="number" id="interestRate" value="6.2" step="0.05" min="0">
+            </div>
+            <div class="field">
+              <label>Loan type</label>
+              <select id="loanType">
+                <option value="PI">Principal & Interest</option>
+                <option value="IO">Interest Only</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>IO period (yrs, if IO selected)</label>
+            <input type="number" id="ioYears" value="5" min="1" max="15">
+          </div>
+        </div>
+      </details>
+
+      <details>
+        <summary>Rental income</summary>
+        <div class="field-group">
+          <div class="field-row">
+            <div class="field">
+              <label>Weekly rent (yr 1)</label>
+              <input type="number" id="weeklyRent" value="700" min="0">
+            </div>
+            <div class="field">
+              <label>Vacancy (wks/yr)</label>
+              <input type="number" id="vacancyWeeks" value="2" min="0" max="52">
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details>
+        <summary>Holding costs (annual)</summary>
+        <div class="field-group">
+          <div class="field-row">
+            <div class="field">
+              <label>Council rates</label>
+              <input type="number" id="council" value="1800" min="0">
+            </div>
+            <div class="field">
+              <label>Strata (0 if none)</label>
+              <input type="number" id="strata" value="3500" min="0">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Insurance</label>
+              <input type="number" id="insurance" value="1500" min="0">
+            </div>
+            <div class="field">
+              <label>Maintenance</label>
+              <input type="number" id="maintenance" value="2000" min="0">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Prop mgmt (% of rent)</label>
+              <input type="number" id="pmPct" value="7" step="0.1" min="0">
+            </div>
+            <div class="field">
+              <label>Expense infl. (%)</label>
+              <input type="number" id="expenseInflation" value="3" step="0.1" min="0">
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details>
+        <summary>Depreciation</summary>
+        <div class="field-group">
+          <div class="field">
+            <label>Div 43 building value</label>
+            <input type="number" id="div43Value" value="400000" min="0">
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Div 40 plant (new only)</label>
+              <input type="number" id="div40Value" value="0" min="0">
+            </div>
+            <div class="field">
+              <label>Div 40 DV rate (%)</label>
+              <input type="number" id="div40Rate" value="18" step="0.5" min="0">
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details>
+        <summary>Exit assumptions</summary>
+        <div class="field-group">
+          <div class="field">
+            <label>Selling costs (% of sale)</label>
+            <input type="number" id="sellingCostsPct" value="2.5" step="0.1" min="0">
+          </div>
+        </div>
+      </details>
+
+      <div class="sliders-section">
+        <h3>What-if levers</h3>
+        <div class="slider-field">
+          <div class="slider-row"><label>Interest rate</label><span class="slider-value" id="v-interestRate">6.20%</span></div>
+          <input type="range" id="s-interestRate" min="3" max="10" step="0.05" value="6.2">
+        </div>
+        <div class="slider-field">
+          <div class="slider-row"><label>Capital growth p.a.</label><span class="slider-value" id="v-capitalGrowth">5.0%</span></div>
+          <input type="range" id="s-capitalGrowth" min="0" max="10" step="0.1" value="5">
+        </div>
+        <div class="slider-field">
+          <div class="slider-row"><label>Rent growth p.a.</label><span class="slider-value" id="v-rentGrowth">3.0%</span></div>
+          <input type="range" id="s-rentGrowth" min="0" max="8" step="0.1" value="3">
+        </div>
+        <div class="slider-field">
+          <div class="slider-row"><label>Vacancy (wks/yr)</label><span class="slider-value" id="v-vacancyWeeks">2</span></div>
+          <input type="range" id="s-vacancyWeeks" min="0" max="8" step="1" value="2">
+        </div>
+        <div class="slider-field">
+          <div class="slider-row"><label>Years held</label><span class="slider-value" id="v-years">10</span></div>
+          <input type="range" id="s-years" min="1" max="30" step="1" value="10">
+        </div>
+      </div>
+
+    </div><!-- #property-form-container -->
+  </aside>
+
+  <main>
+    <nav class="tabs">
+      <button class="tab active" data-tab="portfolio">Portfolio</button>
+      <button class="tab" data-tab="cashflow">Cash Flow</button>
+      <button class="tab" data-tab="sale">Sale Summary</button>
+      <button class="tab" data-tab="returns">Returns</button>
+    </nav>
+
+    <!-- Portfolio -->
+    <section class="tab-panel active" id="tab-portfolio">
+      <h2 class="section-title">Portfolio <em>overview</em></h2>
+      <p class="section-desc">All properties at a glance. Click a row to drill into that property's projections. Tax benefits are stacked across all properties — the ATO-accurate combined effect.</p>
+      <div id="portfolio-summary" class="summary-row"></div>
+      <div id="profile-summary" class="summary-row"></div>
+      <div id="portfolio-table-wrap" class="table-wrap" style="margin-bottom:28px"></div>
+      <div class="chart-wrap">
+        <h3>Combined equity over time — all properties</h3>
+        <div class="chart-canvas"><canvas id="chart-portfolio-equity"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Cash Flow -->
+    <section class="tab-panel" id="tab-cashflow">
+      <h2 class="section-title"><span id="tab-label-cashflow" class="tab-property-label"></span>Year-by-year <em>cash flow</em></h2>
+      <p class="section-desc">What the property costs or earns each year, after tax benefits from negative gearing and depreciation. Negative cash flow means you're topping up from salary.</p>
+      <div class="summary-row" id="cashflow-stats"></div>
+      <div class="upfront-panel" id="upfront-panel"></div>
+      <div class="summary-row" id="household-impact-stats"></div>
+      <div class="chart-wrap">
+        <h3>Household surplus over time</h3>
+        <div class="chart-canvas"><canvas id="chart-household-surplus"></canvas></div>
+      </div>
+      <div class="chart-wrap">
+        <h3>Annual cash flow composition</h3>
+        <div class="chart-canvas"><canvas id="chart-cashflow"></canvas></div>
+      </div>
+      <div class="table-wrap">
+        <table id="cashflow-table">
+          <thead>
+            <tr>
+              <th>Year</th><th>Rent</th><th>Expenses</th><th>Interest</th>
+              <th>Principal</th><th>Deprec.</th><th>Tax benefit</th>
+              <th>Net cash</th><th>Cumulative</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Sale -->
+    <section class="tab-panel" id="tab-sale">
+      <h2 class="section-title"><span id="tab-label-sale" class="tab-property-label"></span>Sale <em>summary</em></h2>
+      <p class="section-desc">What you walk away with after selling costs, loan payout, and capital gains tax. The "Total profit" line at the bottom folds in your cumulative holding cash flow and initial cash out.</p>
+      <div class="summary-row" id="sale-stats"></div>
+      <div class="chart-wrap">
+        <h3>Where the sale price goes</h3>
+        <div class="chart-canvas"><canvas id="chart-waterfall"></canvas></div>
+      </div>
+      <div class="waterfall-list" id="sale-breakdown"></div>
+    </section>
+
+    <!-- Returns -->
+    <section class="tab-panel" id="tab-returns">
+      <h2 class="section-title"><span id="tab-label-returns" class="tab-property-label"></span>Returns vs <em>alternative</em></h2>
+      <p class="section-desc">IRR is your true annualised return: it folds in every dollar in and every dollar out, at the time it happened, after tax and CGT. The ETF comparison applies the same out-of-pocket top-ups to an ETF (distributions taxed yearly, reinvested). Exit is modelled as a drawdown — not a mass sell-off — so distributions cover income first and only small parcels are sold to top up, minimising CGT and keeping the remaining portfolio compounding.</p>
+      <div class="summary-row" id="returns-stats"></div>
+      <div class="waterfall-list" id="etf-drawdown-panel" style="margin:20px 0;padding:16px 20px;background:var(--card);border-radius:8px;border:1px solid var(--border)"></div>
+      <div class="chart-wrap">
+        <h3>Portfolio value over time — property vs ETF</h3>
+        <div class="chart-canvas"><canvas id="chart-equity"></canvas></div>
+      </div>
+    </section>
+
+    <div class="footer">
+      <strong>Tax & duty.</strong> Stamp duty and land tax use approximate 2024–25 state rates for standard individual investor purchases. No FHB concessions, no foreigner surcharges, no trust/company scenarios. Federal income tax uses 2024–25 brackets plus Medicare levy (single). <strong>Tax stacking:</strong> when multiple properties are held, all rental income/losses are combined with salary to compute the marginal rate, matching how the ATO assesses income. Tax benefit is attributed proportionally to each property. <strong>Div 293 is ignored</strong> and <strong>negative gearing losses are assumed to fit within salary</strong>. <strong>Div 43 depreciation</strong> is only available for buildings constructed 1987 onwards, and runs for 40 years from construction completion — so an older property has fewer (or zero) years of claim left. Div 43 reduces cost base at sale (clawback); Div 40 does not. 50% CGT discount applies when held &gt;12 months. <strong>All figures nominal</strong> — not adjusted for inflation. Salary and living costs follow the configured profile growth rates. <strong>ETF comparison</strong> applies the same out-of-pocket top-ups to an ETF; distributions are taxed annually at marginal rate and reinvested during accumulation. Exit is modelled as a drawdown at the configured rate: distributions are taken as income first, then small parcel sales (with 50% CGT discount) cover the shortfall. Rate tables may drift — verify with current ATO / state Revenue Office before making real decisions.
+    </div>
+  </main>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
