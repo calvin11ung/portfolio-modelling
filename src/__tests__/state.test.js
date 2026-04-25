@@ -23,10 +23,11 @@ describe('state property defaults', () => {
   beforeEach(() => {
     vi.resetModules()
     globalThis.localStorage = createStorage()
+    let idCounter = 0
     Object.defineProperty(globalThis, 'crypto', {
       configurable: true,
       value: {
-        randomUUID: vi.fn(() => 'test-id')
+        randomUUID: vi.fn(() => `test-id-${++idCounter}`)
       }
     })
   })
@@ -47,7 +48,7 @@ describe('state property defaults', () => {
 
     setPropertyMode(property.id, 'buying')
 
-    const updated = getState().properties[0]
+    const updated = getState().properties.at(-1)
     expect(updated.mode).toBe('buying')
     expect(updated.inputs.state).toBe('VIC')
     expect(updated.inputs.interestRate).toBe(7.1)
@@ -55,14 +56,16 @@ describe('state property defaults', () => {
     expect(updated.inputs.stampDuty).toBe(Math.round(calcStampDuty('VIC', updated.inputs.purchasePrice)))
   })
 
-  it('merges new profile defaults into legacy saved global inputs', async () => {
+  it('migrates legacy global inputs into household goal and people', async () => {
     localStorage.setItem('portfolioState', JSON.stringify({
       globalInputs: {
         salary: 175000,
+        salaryGrowth: 4,
+        livingExpenses: 60000,
+        livingExpenseInflation: 3.5,
         cgtDiscount: 0.5,
         etfDistYield: 2,
-        etfCapitalGrowth: 6,
-        etfDrawdownPct: 3.5
+        etfCapitalGrowth: 6
       },
       properties: [],
       activeId: null
@@ -72,9 +75,11 @@ describe('state property defaults', () => {
 
     loadFromStorage()
 
-    expect(getState().globalInputs.salary).toBe(175000)
-    expect(getState().globalInputs.salaryGrowth).toBe(3)
-    expect(getState().globalInputs.livingExpenses).toBe(60000)
-    expect(getState().globalInputs.livingExpenseInflation).toBe(3)
+    const state = getState()
+    expect(state.people.find(person => person.id === 'you')?.salary).toBe(175000)
+    expect(state.people.find(person => person.id === 'you')?.salaryGrowth).toBe(4)
+    expect(state.householdGoal.livingExpenses).toBe(60000)
+    expect(state.householdGoal.livingExpenseInflation).toBe(3.5)
+    expect(state.strategyCases).toHaveLength(18)
   })
 })

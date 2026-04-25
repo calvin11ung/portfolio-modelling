@@ -1,20 +1,36 @@
 import './style.css'
 import {
-  loadFromStorage, getState, getActiveProperty,
-  removeProperty, setActiveId, updateGlobalInputs, updatePropertyInputs,
-  createPropertyDraft, convertPropertyToMode, addPropertyFromDraft, replaceProperty
+  loadFromStorage,
+  getState,
+  getActiveProperty,
+  removeProperty,
+  setActiveId,
+  setActiveCaseId,
+  createPropertyDraft,
+  convertPropertyToMode,
+  addPropertyFromDraft,
+  replaceProperty,
+  updatePropertyInputs,
+  updateHouseholdGoal,
+  replacePeople
 } from './state.js'
-import { calculatePortfolio } from './calc/calculate.js'
+import { calculateStrategyCases } from './calc/strategies.js'
 import { calcStampDuty } from './calc/stampDuty.js'
 import {
-  gatherPropertyForm, gatherGlobalInputs,
-  renderPropertyForm, renderPropertyList, renderGlobalInputs
+  gatherPropertyForm,
+  gatherHouseholdGoal,
+  gatherPeople,
+  renderPropertyForm,
+  renderPropertyList,
+  renderHouseholdGoal,
+  renderPeople
 } from './ui/inputs.js'
-import { renderPortfolio, renderCashFlow, renderSale, renderReturns } from './ui/render.js'
+import { renderStrategyDashboard } from './ui/render.js'
+import { buildModelExportPayload, downloadExportJson } from './export/modelExport.js'
 
 const DRAFT_ID = '__draft_property__'
 
-let resultsCache = {}
+let strategyResults = { caseResults: [], activeCase: null }
 let draftSession = null
 let recalcTimer = null
 
@@ -93,6 +109,15 @@ function getCalculationProperties() {
   }
 }
 
+function buildCalculationState() {
+  const baseState = getState()
+  const { calcProperties } = getCalculationProperties()
+  return {
+    ...baseState,
+    properties: calcProperties
+  }
+}
+
 function setPropertyFormEditing(isEditing) {
   document.querySelectorAll('#property-form-container input, #property-form-container select').forEach(el => {
     if (el.closest('.sliders-section')) {
@@ -123,7 +148,7 @@ function renderPropertyPanel() {
   const saveBtn = document.getElementById('btn-save-property')
   const cancelBtn = document.getElementById('btn-cancel-property')
 
-  renderPropertyForm(property)
+  renderPropertyForm(property, getState().properties)
 
   const isDraft = Boolean(draftSession)
   container.dataset.mode = property.mode
@@ -133,19 +158,19 @@ function renderPropertyPanel() {
   if (draftSession?.kind === 'create') {
     kicker.textContent = 'Adding property'
     title.textContent = property.name || 'New property'
-    subtitle.textContent = 'This draft is not saved yet. Adjust the assumptions, preview the outcomes, then save it.'
+    subtitle.textContent = 'This draft is not saved yet. Adjust the assumptions, preview the strategy impact, then save it.'
     note.hidden = false
-    note.textContent = 'You are previewing a new property draft. Save will add it to the portfolio, and Cancel will discard it.'
+    note.textContent = 'Use strategy scope to keep a property in the base scenarios or only include it in one buy-IP case.'
   } else if (draftSession?.kind === 'edit') {
     kicker.textContent = 'Editing property'
     title.textContent = property.name || 'Untitled property'
     subtitle.textContent = 'Changes stay in this draft until you save them.'
     note.hidden = false
-    note.textContent = 'Buying now and Already own are draft-only here, so you can switch and compare inputs without overwriting the saved property until Save.'
+    note.textContent = 'Buying soon and Already own remain draft-only here, so you can compare strategy roles and redraw settings without overwriting the saved property.'
   } else {
     kicker.textContent = 'Viewing property'
     title.textContent = property.name || 'Untitled property'
-    subtitle.textContent = 'Existing properties are read-only until you click Edit.'
+    subtitle.textContent = 'Properties are read-only until you click Edit.'
     note.hidden = true
     note.textContent = ''
   }
@@ -153,50 +178,6 @@ function renderPropertyPanel() {
   editBtn.hidden = isDraft
   saveBtn.hidden = !isDraft
   cancelBtn.hidden = !isDraft
-}
-
-function renderActivePropertyTabs() {
-  const property = getDisplayedProperty()
-  if (!property) return
-
-  const globalInputs = getState().globalInputs
-  const result = resultsCache[property.id]
-  if (!result) return
-
-  const inp = { ...property.inputs, ...globalInputs }
-  renderCashFlow(result, inp, property.name)
-  renderSale(result, inp, globalInputs, property.name)
-  renderReturns(result, inp, globalInputs, property.name)
-}
-
-function recalcAll() {
-  const { globalInputs, properties } = getState()
-  const { activeId, calcProperties, draftProperty } = getCalculationProperties()
-
-  if (calcProperties.length === 0) {
-    resultsCache = {}
-    renderPortfolio(null, [], [], selectProperty)
-    renderPropertyList([], null, {}, {})
-    return
-  }
-
-  const { propertyResults, portfolio } = calculatePortfolio(calcProperties, globalInputs)
-  resultsCache = {}
-  calcProperties.forEach((property, index) => {
-    resultsCache[property.id] = propertyResults[index]
-  })
-
-  renderPropertyList(properties, activeId, resultsCache, {
-    draftProperty,
-    draftKind: draftSession?.kind ?? null
-  })
-  renderPortfolio(portfolio, propertyResults, calcProperties, selectProperty)
-  renderActivePropertyTabs()
-}
-
-function activateTab(tabName) {
-  document.querySelectorAll('.tab').forEach(tab => tab.classList.toggle('active', tab.dataset.tab === tabName))
-  document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.toggle('active', panel.id === 'tab-' + tabName))
 }
 
 function syncCurrentDraftFromForm(markDirty = true) {
@@ -219,8 +200,9 @@ function syncActivePropertyFromForm() {
   updatePropertyInputs(property.id, inputs)
 }
 
-function syncGlobalInputs() {
-  updateGlobalInputs(gatherGlobalInputs())
+function syncHouseholdInputs() {
+  updateHouseholdGoal(gatherHouseholdGoal())
+  replacePeople(gatherPeople())
 }
 
 function clearScheduledRecalc() {
@@ -228,10 +210,33 @@ function clearScheduledRecalc() {
   recalcTimer = null
 }
 
+function recalcAll() {
+  const { properties, activeCaseId } = getState()
+  const { activeId, draftProperty } = getCalculationProperties()
+
+  if (properties.length === 0 && !draftProperty) {
+    strategyResults = { caseResults: [], activeCase: null }
+    renderPropertyList([], null, strategyResults, {})
+    renderStrategyDashboard(strategyResults, selectCase)
+    return
+  }
+
+  strategyResults = calculateStrategyCases(buildCalculationState())
+
+  renderPropertyList(getState().properties, activeId, strategyResults, {
+    draftProperty,
+    draftKind: draftSession?.kind ?? null
+  })
+  renderStrategyDashboard({
+    ...strategyResults,
+    activeCase: strategyResults.caseResults.find(result => result.caseId === activeCaseId) ?? strategyResults.activeCase
+  }, selectCase)
+}
+
 function scheduleRecalc() {
   clearScheduledRecalc()
   recalcTimer = setTimeout(() => {
-    syncGlobalInputs()
+    syncHouseholdInputs()
     if (draftSession) {
       syncCurrentDraftFromForm()
     } else {
@@ -241,15 +246,34 @@ function scheduleRecalc() {
   }, 30)
 }
 
+function exportCurrentModel() {
+  clearScheduledRecalc()
+  syncHouseholdInputs()
+  if (draftSession) {
+    syncCurrentDraftFromForm(false)
+  } else {
+    syncActivePropertyFromForm()
+  }
+  const calculationState = buildCalculationState()
+  strategyResults = calculateStrategyCases(calculationState)
+  const payload = buildModelExportPayload(calculationState, strategyResults)
+  downloadExportJson(payload)
+  renderPropertyList(getState().properties, getCalculationProperties().activeId, strategyResults, {
+    draftProperty: getCalculationProperties().draftProperty,
+    draftKind: draftSession?.kind ?? null
+  })
+  renderStrategyDashboard(strategyResults, selectCase)
+}
+
 function refreshAutoStampDuty() {
   const property = getDisplayedProperty()
   if (!property || property.mode !== 'buying') return
 
-  const state = document.getElementById('state')?.value
+  const stateValue = document.getElementById('state')?.value
   const price = parseFloat(document.getElementById('purchasePrice')?.value) || 0
-  if (!state || !price) return
+  if (!stateValue || !price) return
 
-  const auto = Math.round(calcStampDuty(state, price))
+  const auto = Math.round(calcStampDuty(stateValue, price))
   const el = document.getElementById('stampDuty')
   if (el) el.value = auto
 
@@ -273,7 +297,7 @@ function openDraft(kind, baseProperty = null) {
   draftSession = buildDraftSession(kind, baseProperty)
   renderPropertyPanel()
   recalcAll()
-  activateTab('cashflow')
+  activateTab('compare')
 }
 
 function saveDraft() {
@@ -293,7 +317,6 @@ function saveDraft() {
   draftSession = null
   renderPropertyPanel()
   recalcAll()
-  activateTab('cashflow')
 }
 
 function cancelDraft() {
@@ -313,7 +336,18 @@ function selectProperty(id) {
   setActiveId(id)
   renderPropertyPanel()
   recalcAll()
-  activateTab('cashflow')
+}
+
+function selectCase(id) {
+  setActiveCaseId(id)
+  strategyResults = calculateStrategyCases(getState())
+  renderPropertyList(getState().properties, getState().activeId, strategyResults, {})
+  renderStrategyDashboard(strategyResults, selectCase)
+}
+
+function activateTab(tabName) {
+  document.querySelectorAll('.tab').forEach(tab => tab.classList.toggle('active', tab.dataset.tab === tabName))
+  document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.toggle('active', panel.id === 'tab-' + tabName))
 }
 
 function syncSlider(el) {
@@ -346,8 +380,9 @@ function syncSlider(el) {
 function init() {
   loadFromStorage()
 
-  const { globalInputs } = getState()
-  renderGlobalInputs(globalInputs)
+  const { householdGoal, people } = getState()
+  renderHouseholdGoal(householdGoal)
+  renderPeople(people)
   renderPropertyPanel()
   recalcAll()
   wireEvents()
@@ -409,11 +444,10 @@ function wireEvents() {
     draftSession.name = event.target.value
     draftSession.isDirty = true
     const { activeId, draftProperty } = getCalculationProperties()
-    renderPropertyList(getState().properties, activeId, resultsCache, {
+    renderPropertyList(getState().properties, activeId, strategyResults, {
       draftProperty,
       draftKind: draftSession.kind
     })
-    renderActivePropertyTabs()
   })
 
   document.getElementById('state').addEventListener('change', () => {
@@ -427,22 +461,45 @@ function wireEvents() {
     scheduleRecalc()
   })
 
-  const globalIds = [
-    'salary',
-    'salaryGrowth',
+  const householdIds = [
+    'targetYearShort',
+    'targetYearLong',
+    'pporPriceToday',
+    'sydneyGrowth',
+    'depositPctGoal',
+    'pporBuyingCosts',
+    'cashBuffer',
+    'startingLiquidCapital',
+    'pporInterestRate',
+    'pporLoanTerm',
     'livingExpenses',
     'livingExpenseInflation',
     'cgtDiscount',
     'etfDistYield',
     'etfCapitalGrowth',
-    'etfDrawdownPct'
+    'youName',
+    'youSalary',
+    'youSalaryGrowth',
+    'youSellIncomeMode',
+    'youReducedSalary',
+    'partnerName',
+    'partnerSalary',
+    'partnerSalaryGrowth',
+    'partnerSellIncomeMode',
+    'partnerReducedSalary'
   ]
-  globalIds.forEach(id => {
+
+  householdIds.forEach(id => {
     const el = document.getElementById(id)
     if (!el) return
     el.addEventListener('input', scheduleRecalc)
     el.addEventListener('change', scheduleRecalc)
   })
+
+  document.getElementById('timelineCaseSelect')?.addEventListener('change', event => {
+    selectCase(event.target.value)
+  })
+  document.getElementById('btn-export-model')?.addEventListener('click', exportCurrentModel)
 
   const formContainer = document.getElementById('property-form-container')
   const skipIds = new Set(['propertyName'])

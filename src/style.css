@@ -115,6 +115,16 @@ summary::after {
 }
 .field { display: flex; flex-direction: column; gap: 4px; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.checkbox-field label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+.checkbox-field input[type="checkbox"] {
+  width: auto;
+  accent-color: var(--accent);
+}
 label {
   font-size: 11px;
   color: var(--text-muted);
@@ -257,11 +267,23 @@ h2.section-title {
   line-height: 1.1;
 }
 h2.section-title em { font-style: italic; color: var(--accent); font-weight: 300; }
+h2.section-title span {
+  display: inline-block;
+  margin-right: 8px;
+}
 .section-desc {
   color: var(--text-muted);
   font-size: 13px;
   margin-bottom: 28px;
   max-width: 600px;
+}
+.detail-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin: -8px 0 20px;
+}
+.detail-toolbar .field {
+  min-width: 260px;
 }
 
 /* Summary cards */
@@ -354,11 +376,23 @@ table td:first-child { text-align: left; color: var(--text-muted); }
 table tr:hover td { background: var(--surface-2); }
 .num-pos { color: var(--positive); }
 .num-neg { color: var(--negative); }
+.active-row td {
+  background: rgba(201,169,97,0.08);
+}
 .table-wrap {
   background: var(--surface);
   border: 1px solid var(--border);
   padding: 6px 14px;
   overflow-x: auto;
+}
+.row-note {
+  color: var(--text-dim);
+  font-size: 10px;
+  line-height: 1.4;
+  font-family: 'Geist', sans-serif;
+  margin-top: 2px;
+  max-width: 260px;
+  white-space: normal;
 }
 
 /* Waterfall list */

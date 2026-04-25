@@ -116,4 +116,63 @@ describe('calculatePortfolio', () => {
     expect(portfolio.profileSummary.afterTaxIncome).toBeGreaterThan(0)
     expect(portfolio.profileSummary.surplusAfterPortfolio).toSatisfy(Number.isFinite)
   })
+
+  it('applies a per-property 33% CGT discount override when selling', () => {
+    const properties = [
+      {
+        id: 'own-1',
+        name: 'Existing property',
+        mode: 'owning',
+        inputs: {
+          purchasePrice: 700000,
+          state: 'WA',
+          propertyType: 'established',
+          landValue: 400000,
+          yearBuilt: 2005,
+          currentValue: 950000,
+          currentLoanBalance: 500000,
+          remainingLoanTerm: 25,
+          interestRate: 6.2,
+          loanType: 'PI',
+          ioYears: 5,
+          weeklyRent: 750,
+          vacancyWeeks: 2,
+          council: 1800,
+          strata: 0,
+          insurance: 1500,
+          maintenance: 2000,
+          pmPct: 7,
+          expenseInflation: 3,
+          div43Value: 300000,
+          div40Value: 0,
+          div40Rate: 18,
+          sellingCostsPct: 2.5,
+          capitalGrowth: 5,
+          rentGrowth: 3,
+          years: 10
+        }
+      }
+    ]
+
+    const globalInputs = {
+      salary: 150000,
+      cgtDiscount: 0.5,
+      etfDistYield: 2,
+      etfCapitalGrowth: 6,
+      etfDrawdownPct: 3.5
+    }
+
+    const defaultResult = calculatePortfolio(properties, globalInputs)
+    const overrideResult = calculatePortfolio([
+      {
+        ...properties[0],
+        inputs: {
+          ...properties[0].inputs,
+          cgtDiscountOverride: '0.33'
+        }
+      }
+    ], globalInputs)
+
+    expect(overrideResult.propertyResults[0].sale.cgt).toBeGreaterThan(defaultResult.propertyResults[0].sale.cgt)
+  })
 })

@@ -3,6 +3,7 @@ import { calcLandTax } from './landTax.js'
 import { estimateLMI } from './lmi.js'
 import { amortiseLoan } from './loan.js'
 import { calcIRR } from './irr.js'
+import { resolvePropertyCgtDiscount } from './cgt.js'
 import { simulateETF } from './etf.js'
 import { projectProfileYear, projectSalary } from './profile.js'
 
@@ -111,7 +112,7 @@ function finalise(raw, inp, globalInputs) {
   const loanPayout   = last.loanBalance
   const grossProceeds = saleValue - sellingCosts - loanPayout
 
-  const cgtDiscount = globalInputs.cgtDiscount
+  const cgtDiscount = resolvePropertyCgtDiscount(inp.cgtDiscountOverride, globalInputs.cgtDiscount)
   const costBase    = inp.mode === 'owning'
     ? inp.purchasePrice - cumulativeDiv43
     : inp.purchasePrice + upfront.upfrontCosts - cumulativeDiv43

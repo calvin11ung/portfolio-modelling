@@ -49,3 +49,43 @@ export function calcLandTax(state, lv) {
     default: return 0
   }
 }
+
+export function describeLandTaxPosition(state, lv) {
+  if (!lv || lv <= 0) {
+    return {
+      state,
+      currentLandValue: 0,
+      thresholdApplied: null,
+      nextThreshold: null,
+      headroomToNextThreshold: null
+    }
+  }
+
+  const bracketThresholds = {
+    NSW: [1075000, 6571000],
+    VIC: [50000, 100000, 300000, 600000, 1000000, 1800000, 3000000],
+    QLD: [600000, 1000000, 3000000, 5000000],
+    WA: [300000, 420000, 1000000, 1800000, 5000000],
+    SA: [732000, 1176000, 1711000, 2738000],
+    TAS: [100000, 500000],
+    ACT: [150000, 275000, 2000000],
+    NT: []
+  }
+
+  const thresholds = bracketThresholds[state] ?? []
+  let thresholdApplied = null
+  let nextThreshold = null
+
+  thresholds.forEach(threshold => {
+    if (lv >= threshold) thresholdApplied = threshold
+    if (nextThreshold == null && lv < threshold) nextThreshold = threshold
+  })
+
+  return {
+    state,
+    currentLandValue: lv,
+    thresholdApplied,
+    nextThreshold,
+    headroomToNextThreshold: nextThreshold != null ? nextThreshold - lv : null
+  }
+}
